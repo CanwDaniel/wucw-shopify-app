@@ -2,12 +2,11 @@
 
 client_id = "48e059464dda6936c65d4033f372e2c3"
 name = "app-node-remix"
-application_url = "https://example.com"
+application_url = "https://example.com/api/auth"
 embedded = true
 
 [build]
 automatically_update_urls_on_dev = true
-include_config_on_deploy = true
 
 [webhooks]
 api_version = "2026-01"
