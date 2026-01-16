@@ -1,9 +1,11 @@
-import { AppProvider } from "@shopify/shopify-app-react-router/react";
+import { AppProvider } from "@shopify/polaris";
+import polarisTranslations from "@shopify/polaris/locales/en.json";
 import { useState } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
-import { Form, useActionData, useLoaderData } from "react-router";
+import { Form, useActionData, useLoaderData, useRouteError } from "react-router";
 
 import { login } from "../../shopify.server";
+import { boundary } from "@shopify/shopify-app-react-router/server";
 import { loginErrorMessage } from "./error.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
@@ -27,7 +29,7 @@ export default function Auth() {
   const { errors } = actionData || loaderData;
 
   return (
-    <AppProvider embedded={false}>
+    <AppProvider i18n={polarisTranslations}>
       <s-page>
         <Form method="post">
         <s-section heading="Log in">
@@ -44,6 +46,14 @@ export default function Auth() {
         </s-section>
         </Form>
       </s-page>
+    </AppProvider>
+  );
+}
+
+export function ErrorBoundary() {
+  return (
+    <AppProvider i18n={polarisTranslations}>
+      {boundary.error(useRouteError())}
     </AppProvider>
   );
 }

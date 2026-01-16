@@ -36,3 +36,11 @@ model Settings {
   name          String
   description   String?
 }
+
+model Wishlist {
+  id            Int      @id @default(autoincrement())
+  customerId    String?
+  productId     String?
+  shop          String?
+  createdAt     DateTime @default(now())
+}

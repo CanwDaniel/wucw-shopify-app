@@ -1,18 +1,31 @@
-import { useEffect } from "react";
+// import { useEffect } from "react";
 import type {
   ActionFunctionArgs,
   HeadersFunction,
   LoaderFunctionArgs,
 } from "react-router";
-import { useFetcher } from "react-router";
-import { useAppBridge } from "@shopify/app-bridge-react";
+import { useFetcher, useLoaderData } from "react-router";
+// import { useAppBridge } from "@shopify/app-bridge-react";
 import { authenticate } from "../shopify.server";
 import { boundary } from "@shopify/shopify-app-react-router/server";
+import db from '../db.server';
+import { formatDistanceToNow, parseISO } from 'date-fns';
+import { Page, LegacyCard, DataTable, EmptyState } from '@shopify/polaris';
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  await authenticate.admin(request);
-
-  return null;
+  const auth = await authenticate.admin(request);
+  const shop = auth.session.shop;
+  
+  const wishlistData = await db.wishlist.findMany({
+    where: {
+      shop,
+    },
+    orderBy: {
+      id: 'asc',
+    },
+  });
+  
+  return wishlistData;
 };
 
 export const action = async ({ request }: ActionFunctionArgs) => {
@@ -84,170 +97,210 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   };
 };
 
+// export default function Index() {
+//   const fetcher = useFetcher<typeof action>();
+
+//   const shopify = useAppBridge();
+//   const isLoading =
+//     ["loading", "submitting"].includes(fetcher.state) &&
+//     fetcher.formMethod === "POST";
+
+//   useEffect(() => {
+//     if (fetcher.data?.product?.id) {
+//       shopify.toast.show("Product created");
+//     }
+//   }, [fetcher.data?.product?.id, shopify]);
+
+//   const generateProduct = () => fetcher.submit({}, { method: "POST" });
+
+//   return (
+//     <s-page heading="Home">
+//       <s-section heading="Congrats on creating a new Shopify app 🎉">
+//         <s-paragraph>
+//           This embedded app template uses{" "}
+//           <s-link
+//             href="https://shopify.dev/docs/apps/tools/app-bridge"
+//             target="_blank"
+//           >
+//             App Bridge
+//           </s-link>{" "}
+//           interface examples like an{" "}
+//           <s-link href="/app/additional">additional page in the app nav</s-link>
+//           , as well as an{" "}
+//           <s-link
+//             href="https://shopify.dev/docs/api/admin-graphql"
+//             target="_blank"
+//           >
+//             Admin GraphQL
+//           </s-link>{" "}
+//           mutation demo, to provide a starting point for app development.
+//         </s-paragraph>
+//       </s-section>
+//       <s-section heading="Get started with products">
+//         <s-paragraph>
+//           Generate a product with GraphQL and get the JSON output for that
+//           product. Learn more about the{" "}
+//           <s-link
+//             href="https://shopify.dev/docs/api/admin-graphql/latest/mutations/productCreate"
+//             target="_blank"
+//           >
+//             productCreate
+//           </s-link>{" "}
+//           mutation in our API references.
+//         </s-paragraph>
+//         <s-stack direction="inline" gap="base">
+//           <s-button
+//             onClick={generateProduct}
+//             {...(isLoading ? { loading: true } : {})}
+//           >
+//             Generate a product
+//           </s-button>
+//           {fetcher.data?.product && (
+//             <s-button
+//               onClick={() => {
+//                 shopify.intents.invoke?.("edit:shopify/Product", {
+//                   value: fetcher.data?.product?.id,
+//                 });
+//               }}
+//               target="_blank"
+//               variant="tertiary"
+//             >
+//               Edit product
+//             </s-button>
+//           )}
+//         </s-stack>
+//         {fetcher.data?.product && (
+//           <s-section heading="productCreate mutation">
+//             <s-stack direction="block" gap="base">
+//               <s-box
+//                 padding="base"
+//                 borderWidth="base"
+//                 borderRadius="base"
+//                 background="subdued"
+//               >
+//                 <pre style={{ margin: 0 }}>
+//                   <code>{JSON.stringify(fetcher.data.product, null, 2)}</code>
+//                 </pre>
+//               </s-box>
+
+//               <s-heading>productVariantsBulkUpdate mutation</s-heading>
+//               <s-box
+//                 padding="base"
+//                 borderWidth="base"
+//                 borderRadius="base"
+//                 background="subdued"
+//               >
+//                 <pre style={{ margin: 0 }}>
+//                   <code>{JSON.stringify(fetcher.data.variant, null, 2)}</code>
+//                 </pre>
+//               </s-box>
+//             </s-stack>
+//           </s-section>
+//         )}
+//       </s-section>
+
+//       <s-section slot="aside" heading="App template specs">
+//         <s-paragraph>
+//           <s-text>Framework: </s-text>
+//           <s-link href="https://reactrouter.com/" target="_blank">
+//             React Router
+//           </s-link>
+//         </s-paragraph>
+//         <s-paragraph>
+//           <s-text>Interface: </s-text>
+//           <s-link
+//             href="https://shopify.dev/docs/api/app-home/using-polaris-components"
+//             target="_blank"
+//           >
+//             Polaris web components
+//           </s-link>
+//         </s-paragraph>
+//         <s-paragraph>
+//           <s-text>API: </s-text>
+//           <s-link
+//             href="https://shopify.dev/docs/api/admin-graphql"
+//             target="_blank"
+//           >
+//             GraphQL
+//           </s-link>
+//         </s-paragraph>
+//         <s-paragraph>
+//           <s-text>Database: </s-text>
+//           <s-link href="https://www.prisma.io/" target="_blank">
+//             Prisma
+//           </s-link>
+//         </s-paragraph>
+//       </s-section>
+
+//       <s-section slot="aside" heading="Next steps">
+//         <s-unordered-list>
+//           <s-list-item>
+//             Build an{" "}
+//             <s-link
+//               href="https://shopify.dev/docs/apps/getting-started/build-app-example"
+//               target="_blank"
+//             >
+//               example app
+//             </s-link>
+//           </s-list-item>
+//           <s-list-item>
+//             Explore Shopify&apos;s API with{" "}
+//             <s-link
+//               href="https://shopify.dev/docs/apps/tools/graphiql-admin-api"
+//               target="_blank"
+//             >
+//               GraphiQL
+//             </s-link>
+//           </s-list-item>
+//         </s-unordered-list>
+//       </s-section>
+//     </s-page>
+//   );
+// }
+
 export default function Index() {
+  const wishlistData = useLoaderData<typeof loader>();
   const fetcher = useFetcher<typeof action>();
-
-  const shopify = useAppBridge();
-  const isLoading =
-    ["loading", "submitting"].includes(fetcher.state) &&
-    fetcher.formMethod === "POST";
-
-  useEffect(() => {
-    if (fetcher.data?.product?.id) {
-      shopify.toast.show("Product created");
-    }
-  }, [fetcher.data?.product?.id, shopify]);
-
-  const generateProduct = () => fetcher.submit({}, { method: "POST" });
+  const wishlistArray = wishlistData.map((item) => {
+    const date = new Date(item.createdAt);
+    const createdAt = isNaN(date.getTime()) ? 'N/A' : formatDistanceToNow(date, { addSuffix: true });
+    return [item.customerId, item.productId, createdAt]
+  })
 
   return (
-    <s-page heading="Home">
-      {/* <s-button slot="primary-action" onClick={generateProduct}>
-        Generate a product
-      </s-button> */}
-
-      <s-section heading="Congrats on creating a new Shopify app 🎉">
-        <s-paragraph>
-          This embedded app template uses{" "}
-          <s-link
-            href="https://shopify.dev/docs/apps/tools/app-bridge"
-            target="_blank"
+    <Page title="Wishlist overview dashboard">
+      <LegacyCard>
+        {wishlistData.length > 0 ? (
+          <DataTable
+            columnContentTypes={[
+              'text',
+              'text',
+              'text',
+            ]}
+            headings={[
+              'Customer ID',
+              'Product ID',
+              'Created At',
+            ]}
+            rows={wishlistArray}
+          />
+        ) : (
+          <EmptyState
+            heading="Manage your wishlist products here"
+            action={{content: 'Add transfer'}}
+            secondaryAction={{
+              content: 'Learn more',
+              url: 'https://help.shopify.com',
+            }}
+            image="https://cdn.shopify.com/s/files/1/0262/4071/2726/files/emptystate-files.png"
           >
-            App Bridge
-          </s-link>{" "}
-          interface examples like an{" "}
-          <s-link href="/app/additional">additional page in the app nav</s-link>
-          , as well as an{" "}
-          <s-link
-            href="https://shopify.dev/docs/api/admin-graphql"
-            target="_blank"
-          >
-            Admin GraphQL
-          </s-link>{" "}
-          mutation demo, to provide a starting point for app development.
-        </s-paragraph>
-      </s-section>
-      <s-section heading="Get started with products">
-        <s-paragraph>
-          Generate a product with GraphQL and get the JSON output for that
-          product. Learn more about the{" "}
-          <s-link
-            href="https://shopify.dev/docs/api/admin-graphql/latest/mutations/productCreate"
-            target="_blank"
-          >
-            productCreate
-          </s-link>{" "}
-          mutation in our API references.
-        </s-paragraph>
-        <s-stack direction="inline" gap="base">
-          <s-button
-            onClick={generateProduct}
-            {...(isLoading ? { loading: true } : {})}
-          >
-            Generate a product
-          </s-button>
-          {fetcher.data?.product && (
-            <s-button
-              onClick={() => {
-                shopify.intents.invoke?.("edit:shopify/Product", {
-                  value: fetcher.data?.product?.id,
-                });
-              }}
-              target="_blank"
-              variant="tertiary"
-            >
-              Edit product
-            </s-button>
-          )}
-        </s-stack>
-        {fetcher.data?.product && (
-          <s-section heading="productCreate mutation">
-            <s-stack direction="block" gap="base">
-              <s-box
-                padding="base"
-                borderWidth="base"
-                borderRadius="base"
-                background="subdued"
-              >
-                <pre style={{ margin: 0 }}>
-                  <code>{JSON.stringify(fetcher.data.product, null, 2)}</code>
-                </pre>
-              </s-box>
-
-              <s-heading>productVariantsBulkUpdate mutation</s-heading>
-              <s-box
-                padding="base"
-                borderWidth="base"
-                borderRadius="base"
-                background="subdued"
-              >
-                <pre style={{ margin: 0 }}>
-                  <code>{JSON.stringify(fetcher.data.variant, null, 2)}</code>
-                </pre>
-              </s-box>
-            </s-stack>
-          </s-section>
+            <p>You don't have any products in your wishlist yet.</p>
+          </EmptyState>
         )}
-      </s-section>
-
-      <s-section slot="aside" heading="App template specs">
-        <s-paragraph>
-          <s-text>Framework: </s-text>
-          <s-link href="https://reactrouter.com/" target="_blank">
-            React Router
-          </s-link>
-        </s-paragraph>
-        <s-paragraph>
-          <s-text>Interface: </s-text>
-          <s-link
-            href="https://shopify.dev/docs/api/app-home/using-polaris-components"
-            target="_blank"
-          >
-            Polaris web components
-          </s-link>
-        </s-paragraph>
-        <s-paragraph>
-          <s-text>API: </s-text>
-          <s-link
-            href="https://shopify.dev/docs/api/admin-graphql"
-            target="_blank"
-          >
-            GraphQL
-          </s-link>
-        </s-paragraph>
-        <s-paragraph>
-          <s-text>Database: </s-text>
-          <s-link href="https://www.prisma.io/" target="_blank">
-            Prisma
-          </s-link>
-        </s-paragraph>
-      </s-section>
-
-      <s-section slot="aside" heading="Next steps">
-        <s-unordered-list>
-          <s-list-item>
-            Build an{" "}
-            <s-link
-              href="https://shopify.dev/docs/apps/getting-started/build-app-example"
-              target="_blank"
-            >
-              example app
-            </s-link>
-          </s-list-item>
-          <s-list-item>
-            Explore Shopify&apos;s API with{" "}
-            <s-link
-              href="https://shopify.dev/docs/apps/tools/graphiql-admin-api"
-              target="_blank"
-            >
-              GraphiQL
-            </s-link>
-          </s-list-item>
-        </s-unordered-list>
-      </s-section>
-    </s-page>
-  );
-}
+      </LegacyCard>
+    </Page>
+  )
+} 
 
 export const headers: HeadersFunction = (headersArgs) => {
   return boundary.headers(headersArgs);
