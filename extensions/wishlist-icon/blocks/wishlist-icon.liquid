@@ -64,7 +64,7 @@
 
       wishlisted: false,
 
-      appUrl: 'https://film-treat-deluxe-transactions.trycloudflare.com',
+      appUrl: 'https://rescue-knowing-improved-seminars.trycloudflare.com',
 
       addToWishlist() {
         {% unless customer %}
@@ -76,11 +76,12 @@
         formdata.append('customerId', '{{ customer.id }}');
         formdata.append('productId', '{{ product.id }}');
         formdata.append('shop', '{{ shop.permanent_domain }}');
+        formdata.append('email', '{{ customer.email }}');
         formdata.append('_action', 'CREATE');
 
         if(this.wishlisted) {
           this.wishlisted = false;
-          formdata.append('_action', 'DELETE');
+          formdata.set('_action', 'DELETE');
         }
 
         const requestOptions = {
@@ -91,7 +92,12 @@
 
         fetch(this.appUrl + '/api/wishlist', requestOptions)
           .then((response) => response.text())
-          .then((result) => console.log(result))
+          .then((result) => {
+            const resultJson = JSON.parse(result);
+            if(resultJson.status === 200) {
+              this.wishlisted = true;
+            }
+          })
           .catch((error) => console.error(error));
       },
     }));
