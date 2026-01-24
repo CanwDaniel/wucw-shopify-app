@@ -9,17 +9,15 @@ import {
   Button,
 } from "@shopify/polaris";
 
-import { useState } from 'react';
-import { useLoaderData, Form } from 'react-router';
+import { useState } from "react";
+import { useLoaderData, Form } from "react-router";
 
-import db from '../db.server';
+import db from "../db.server";
 
 export async function loader() {
   let settings = await db.settings.findFirst();
 
-  console.log('settings -----> ', settings);
-
-  return settings;
+  return settings || { name: "", description: "" };
 }
 
 export async function action({ request }: any) {
@@ -28,26 +26,26 @@ export async function action({ request }: any) {
 
   await db.settings.upsert({
     where: {
-      id: "1"
+      id: "1",
     },
     update: {
       id: "1",
       name: settings.name,
-      description: settings.description
+      description: settings.description,
     },
     create: {
       id: "1",
       name: settings.name,
-      description: settings.description
-    }
-  })
+      description: settings.description,
+    },
+  });
 
   return settings;
-} 
+}
 
 export default function AppSettingsLayout() {
   const settings = useLoaderData<typeof loader>();
-  
+
   const [formState, setFormState] = useState<any>(settings);
 
   return (
@@ -56,7 +54,7 @@ export default function AppSettingsLayout() {
         <InlineGrid columns={{ xs: "1fr", md: "2fr 5fr" }} gap="400">
           <Box
             as="section"
-            paddingInlineStart={{ xs: "400", sm: "0" }} 
+            paddingInlineStart={{ xs: "400", sm: "0" }}
             paddingInlineEnd={{ xs: "400", sm: "0" }}
           >
             <BlockStack gap="400">
@@ -71,8 +69,24 @@ export default function AppSettingsLayout() {
           <Card roundedAbove="sm">
             <Form method="POST">
               <BlockStack gap="400">
-                <TextField label="App name" name="name" autoComplete="off" value={ formState.name } onChange={(value) => setFormState({ ...formState, name: value })} />
-                <TextField label="Description" name="description" autoComplete="off" value={ formState.description } onChange={(value) => setFormState({ ...formState, description: value })} />
+                <TextField
+                  label="App name"
+                  name="name"
+                  autoComplete="off"
+                  value={formState.name}
+                  onChange={(value) =>
+                    setFormState({ ...formState, name: value })
+                  }
+                />
+                <TextField
+                  label="Description"
+                  name="description"
+                  autoComplete="off"
+                  value={formState.description}
+                  onChange={(value) =>
+                    setFormState({ ...formState, description: value })
+                  }
+                />
 
                 <Button submit={true}>Save</Button>
               </BlockStack>
@@ -81,5 +95,5 @@ export default function AppSettingsLayout() {
         </InlineGrid>
       </BlockStack>
     </Page>
-  )
+  );
 }

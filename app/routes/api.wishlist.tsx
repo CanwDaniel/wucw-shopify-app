@@ -2,11 +2,38 @@ import db from "../db.server";
 import { cors } from 'remix-utils/cors';
 
 export async function loader({ request }: any) {
-  const data = { ok: true, message: "Hello from the API" };
-  const response = new Response(JSON.stringify(data), {
+  const url = new URL(request.url);
+  const customerId = url.searchParams.get("customerId");
+  const productId = url.searchParams.get("productId");
+  const shop = url.searchParams.get("shop");
+
+  if(!customerId || !shop || !productId) {
+    return new Response(JSON.stringify({
+      message: 'Missing data. Required data: customerId, productId, shop',
+      method: 'GET'
+    }));
+  }
+
+  const wishlistData = await db.wishlist.findMany({
+    where: {
+      customerId,
+      shop,
+      productId
+    }
+  });
+
+  const successData = {
+    ok: true,
+    message: "Success",
+    data: wishlistData
+  }
+  
+  const data = new Response(JSON.stringify(successData), {
+    status: 200,
     headers: { "Content-Type": "application/json" },
   });
-  return cors(request, response);
+  
+  return cors(request, data);
 }
 
 export async function action({ request }: any) {
@@ -16,9 +43,10 @@ export async function action({ request }: any) {
   const customerId = data.customerId;
   const productId = data.productId;
   const shop = data.shop;
+  const email = data.email;
   const _action = data._action;
 
-  if (!customerId || !productId || !shop || !_action) {
+  if (!customerId || !productId || !shop || !_action  || !email) {
     const errorData = { message: "Missing required fields", method: _action };
     const response = new Response(JSON.stringify(errorData), {
       status: 400,
@@ -33,10 +61,11 @@ export async function action({ request }: any) {
         data: {
           customerId,
           productId,
+          email,
           shop,
         }
       });
-      const successData = { message: "Wishlist created", method: 'POST', wishlist };
+      const successData = { message: "Wishlist created", method: 'POST', wishlist, status: 200 };
       const sucResponse = new Response(JSON.stringify(successData), {
         headers: { "Content-Type": "application/json" },
       });
@@ -54,7 +83,8 @@ export async function action({ request }: any) {
         where: {
           customerId: customerId,
           shop: shop,
-          productId: productId
+          productId: productId,
+          email: email
         }
       });
 

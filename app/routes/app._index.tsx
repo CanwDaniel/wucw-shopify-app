@@ -9,7 +9,7 @@ import { useFetcher, useLoaderData } from "react-router";
 import { authenticate } from "../shopify.server";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import db from '../db.server';
-import { formatDistanceToNow, parseISO } from 'date-fns';
+import { formatDistanceToNow } from 'date-fns';
 import { Page, LegacyCard, DataTable, EmptyState } from '@shopify/polaris';
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
@@ -261,12 +261,12 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 export default function Index() {
   const wishlistData = useLoaderData<typeof loader>();
   const fetcher = useFetcher<typeof action>();
-  const wishlistArray = wishlistData.map((item) => {
+  const wishlistArray = wishlistData.map((item: any) => {
     const date = new Date(item.createdAt);
     const createdAt = isNaN(date.getTime()) ? 'N/A' : formatDistanceToNow(date, { addSuffix: true });
-    return [item.customerId, item.productId, createdAt]
+    return [item.customerId, item.productId, item.email, createdAt]
   })
-
+  
   return (
     <Page title="Wishlist overview dashboard">
       <LegacyCard>
@@ -276,11 +276,13 @@ export default function Index() {
               'text',
               'text',
               'text',
+              'text',
             ]}
             headings={[
               'Customer ID',
               'Product ID',
-              'Created At',
+              'Email',
+              'Created At'
             ]}
             rows={wishlistArray}
           />
