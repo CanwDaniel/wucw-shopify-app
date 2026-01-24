@@ -26,6 +26,5 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     },
   });
 
-  console.log("4. 已付费，跳转至 price 页面");
-  return redirect('/app/price');
+  return null;
 };
